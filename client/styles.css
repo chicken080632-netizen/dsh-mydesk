@@ -182,6 +182,16 @@ body[data-ds-dark-theme] .myd-root { color-scheme: dark; }
 .myd-dot.status-draft { background: #4176e6; }
 .myd-dot.status-ready { background: #8a5fe0; }
 .myd-dot.status-published { background: #2fa36c; }
+.myd-kind-dot {
+  background: color-mix(in srgb, var(--kind-dot, var(--ink4)) 72%, white);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--kind-dot, var(--ink4)) 58%, transparent);
+}
+.kind-image .myd-kind-dot { --kind-dot: #4f7ddb; }
+.kind-video .myd-kind-dot { --kind-dot: #d05e51; }
+.kind-web .myd-kind-dot { --kind-dot: #13839b; }
+.kind-quote .myd-kind-dot { --kind-dot: #ac790f; }
+.kind-note .myd-kind-dot { --kind-dot: #238d63; }
+.kind-gallery .myd-kind-dot { --kind-dot: #8b64cd; }
 .myd-status { display: inline-block; padding: 0 8px; border-radius: 999px; corner-shape: round; background: var(--hover); color: var(--ink2); font-size: 11.5px; line-height: 20px; white-space: nowrap; }
 .myd-status.status-outline { background: color-mix(in srgb, #d39a2c 16%, transparent); }
 .myd-status.status-draft { background: color-mix(in srgb, #4176e6 14%, transparent); }
@@ -189,16 +199,11 @@ body[data-ds-dark-theme] .myd-root { color-scheme: dark; }
 .myd-status.status-published { background: color-mix(in srgb, #2fa36c 16%, transparent); }
 
 /* 首屏那句话 */
-.myd-hero-anchor { position: absolute; left: 0; top: 0; width: 520px; transform: translate(-50%, -50%); }
+.myd-hero-anchor { position: absolute; left: 0; top: 0; width: min(440px, calc(100cqw - 40px)); transform: translate(-50%, -50%); }
 .myd-hero { cursor: default; user-select: text; }
-.myd-hero-date { color: var(--ink3); font-size: 13px; line-height: 20px; margin-bottom: 12px; }
-.myd-root .myd-hero-line { font-size: 33px; line-height: 46px; font-weight: 300; letter-spacing: -.015em; color: var(--ink3); }
-.myd-hero-line b { font-weight: 400; color: var(--ink); }
-.myd-hero-line br { display: block; }
+.myd-hero-date { color: var(--ink3); font-size: 13px; line-height: 20px; margin-bottom: 8px; }
 .myd-inline-pic { display: inline-block; width: 36px; height: 36px; vertical-align: -7px; border-radius: 50%; corner-shape: round; object-fit: cover; box-shadow: var(--dsw-elevation-soft); margin: 0 2px; }
-.myd-inline-pic.is-empty { background: var(--hover); }
-.myd-hero-streak { font-family: var(--latin-serif); font-style: italic; }
-.myd-hero-input { display: flex; align-items: center; gap: 10px; margin-top: 20px; max-width: 440px; height: 48px; padding: 0 10px 0 18px; border-radius: var(--r-xl); background: var(--card); box-shadow: var(--dsw-elevation-soft); color: var(--ink3); transition: box-shadow .25s var(--ease), transform .3s var(--ease); }
+.myd-hero-input { display: flex; align-items: center; gap: 10px; max-width: 440px; height: 48px; padding: 0 10px 0 18px; border-radius: var(--r-xl); background: var(--card); box-shadow: var(--dsw-elevation-soft); color: var(--ink3); transition: box-shadow .25s var(--ease), transform .3s var(--ease); }
 .myd-hero-input:focus-within { box-shadow: 0 0 0 1px var(--ink), 0 16px 40px -14px rgb(0 0 0 / .22); transform: translateY(-1px); }
 .myd-root .myd-hero-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: 15px; }
 .myd-hero-meta { margin-top: 14px; text-align: center; color: var(--ink3); font-size: 12.5px; line-height: 18px; }
@@ -220,11 +225,6 @@ body[data-ds-dark-theme] .myd-root { color-scheme: dark; }
 .myd-root:has(.myd-sheet) .myd-dockbar { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(12px); }
 
 /* 迷你邮票条 */
-.myd-ministamps { display: flex; align-items: center; gap: 8px; margin-top: 18px; }
-.myd-ministamps-row { display: grid; grid-template-columns: repeat(10, 34px); gap: 4px; }
-.myd-ministamps .myd-stamp { --s: 5px; --hole: 1.2px; width: 34px; height: 43px; aspect-ratio: auto; }
-.myd-ministamps-more { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; corner-shape: round; color: var(--ink3); transition: background .15s, color .15s; }
-.myd-ministamps-more:hover { background: var(--hover); color: var(--ink); }
 
 /* 邮票：用遮罩打出齿孔 */
 .myd-stamp {
@@ -239,7 +239,6 @@ button.myd-stamp:not(:disabled):hover { transform: scale(1.08) rotate(-2deg); }
 .myd-stamp img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .myd-stamp i { position: absolute; right: 7px; top: 7px; min-width: 15px; padding: 0 4px; border-radius: 999px; corner-shape: round; background: rgb(0 0 0 / .62); color: #fff; font-style: normal; font-size: 10px; line-height: 15px; text-align: center; }
 .myd-stamp.is-type { display: flex; align-items: center; justify-content: center; font-family: var(--serif); font-size: 22px; line-height: 1; color: rgb(0 0 0 / .7); }
-.myd-ministamps .myd-stamp.is-type { font-size: 13px; }
 .myd-stamp.is-blank { background: var(--hover); color: var(--ink2); display: flex; align-items: center; justify-content: center; filter: none; }
 .myd-stamp.is-today { background: var(--primary); color: var(--on-primary); animation: myd-breathe 2.6s ease-in-out infinite; }
 @keyframes myd-breathe { 50% { opacity: .68; } }
@@ -289,10 +288,14 @@ button.myd-stamp:not(:disabled):hover { transform: scale(1.08) rotate(-2deg); }
 .myd-prose code { padding: 1px 4px; border-radius: var(--r-xs); background: var(--hover); font-size: 12.5px; }
 
 
-.myd-feed-hero { max-width: 560px; margin: 8px auto 34px; }
+.myd-feed-hero { max-width: 560px; margin: 8px auto 24px; }
 
 /* 灵感工作区：左边对话，右边稿面 */
-.myd-studio { --canvas: color-mix(in srgb, var(--ink) 3.5%, var(--bg)); --chat-w: 320px; position: absolute; inset: 0; z-index: 31; display: flex; background: var(--canvas); will-change: clip-path; }
+.myd-studio { --canvas: color-mix(in srgb, var(--ink) 3.5%, var(--bg)); --chat-w: 320px; position: absolute; inset: 0; z-index: 31; display: flex; background: var(--canvas); }
+.myd-focus-scrim { position: absolute; inset: 0; z-index: 30; background: #080a11; opacity: 0; pointer-events: none; }
+.myd-focus-source { position: absolute; z-index: 29; overflow: hidden; pointer-events: none; }
+.myd-inline-transition { position: relative; }
+.myd-inline-transition > .myd-inline { position: relative; z-index: 31; }
 .myd-studio-chat { flex: none; width: var(--chat-w); min-height: 0; display: flex; animation: myd-rise .5s var(--ease) both; }
 .myd-chat { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .myd-studio .myd-dock-head { min-height: 52px; padding: 10px 12px 4px max(10px, var(--dsh-frame-leading-clearance, 0px)); gap: 2px; }
@@ -809,7 +812,6 @@ button.myd-receipt:hover { transform: translateX(2px); }
 .myd-style-page .myd-style blockquote { font-size: 13px; line-height: 21px; }
 
 /* 空状态 */
-.myd-hero-hint { margin-top: 10px; color: var(--ink3); font-size: 12.5px; line-height: 18px; animation: myd-rise .5s var(--ease) both; }
 .myd-tray-empty { padding: 4px 2px 10px; color: var(--ink3); font-size: 12px; line-height: 18px; }
 
 .myd-poster .myd-plate-failed { z-index: 3; }
@@ -826,8 +828,6 @@ button.myd-receipt:hover { transform: translateX(2px); }
   .myd-sample { display: none; }
   .myd-open-dock { width: 36px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
   .myd-open-dock svg { flex: none; }
-  .myd-hero-anchor { width: min(520px, calc(100cqw - 40px)); }
-  .myd-root .myd-hero-line { font-size: 24px; line-height: 34px; }
   .myd-hero-input { height: 44px; }
   .myd-board-page { padding-top: 58px; }
 }
@@ -848,7 +848,7 @@ button.myd-receipt:hover { transform: translateX(2px); }
 
 /* 记录页：笔记 / 金句 / 网页。只摊开这一条，给它足够安静的地方。 */
 .myd-studio.is-record, .myd-studio.is-art { display: block; }
-.myd-rec { position: absolute; inset: 0; display: flex; flex-direction: column; animation: myd-rise .45s var(--ease) both; }
+.myd-rec { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .myd-rec-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px 4px max(10px, var(--dsh-frame-leading-clearance, 0px)); border-bottom: .5px solid var(--line); }
 .myd-rec-kind { color: var(--ink3); font-size: 12.5px; line-height: 20px; }
 .myd-rec-gap { flex: 1; min-width: 0; }
@@ -876,7 +876,7 @@ button.myd-receipt:hover { transform: translateX(2px); }
 .myd-rec-hint { color: var(--ink4); }
 
 /* 图片二创台：左边看图，右边说怎么改，改完的版本排在下面。 */
-.myd-art { position: absolute; inset: 0; display: flex; flex-direction: column; animation: myd-rise .45s var(--ease) both; }
+.myd-art { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .myd-art-head { flex: none; display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 8px 10px 4px max(10px, var(--dsh-frame-leading-clearance, 0px)); border-bottom: .5px solid var(--line); }
 .myd-art-name { min-width: 0; max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 20px; font-weight: 600; }
 .myd-art-count { flex: none; color: var(--ink3); font-size: 12px; line-height: 20px; font-variant-numeric: tabular-nums; }
@@ -889,6 +889,7 @@ button.myd-receipt:hover { transform: translateX(2px); }
 .myd-art-frame.is-busy { background: color-mix(in srgb, var(--ink) 7%, var(--card)); }
 /* 图不铺满：四周留出画布，像一张浮在工作台上的片子 */
 .myd-art-img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; border-radius: 12px; box-shadow: 0 16px 44px -18px rgb(0 0 0 / .55), 0 0 0 .5px var(--line-strong); }
+.myd-art-video-caption { max-height: 5em; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .myd-art-broken { position: absolute; color: var(--ink3); font-size: 12.5px; }
 .myd-art-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--ink4); font-size: 12.5px; }
 .myd-art-wait { position: absolute; inset: auto 0 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px 14px; font-size: 12px; color: var(--ink2); background: linear-gradient(transparent, color-mix(in srgb, var(--card) 92%, transparent)); }
@@ -950,19 +951,21 @@ button.myd-receipt:hover { transform: translateX(2px); }
   .myd-art-name { max-width: 34%; }
 }
 /* 画布上的二级页：笔记、金句就地放大成一张能直接改的卡片 */
-.myd-stage.has-inline .myd-node:not(.is-inline) { opacity: .34; filter: saturate(.45); transition: opacity .28s var(--ease), filter .28s var(--ease); }
+.myd-stage.has-inline .myd-node:not(.is-inline),
+.myd-wall-scroll.has-inline .myd-wall-cell:not(.is-inline) .myd-card { opacity: .38; transition: opacity .32s cubic-bezier(.2,.77,.25,1); }
 .myd-node.is-inline { z-index: 9; }
 .myd-node.is-inline .myd-card { transform: none; }
 .myd-inline { width: 560px; max-height: min(620px, 78vh); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 16px 20px 14px; cursor: default; user-select: text; -webkit-user-select: text; border-radius: var(--r-xl); background: var(--card); box-shadow: 0 0 0 .5px var(--line-strong), 0 26px 64px -22px rgb(0 0 0 / .45); display: flex; flex-direction: column; gap: 6px; }
+.myd-wall-cell.is-inline .myd-inline { width: 100%; }
 .myd-inline-head { display: flex; align-items: center; gap: 8px; height: 26px; margin-bottom: 2px; color: var(--ink4); font-size: 11.5px; }
 .myd-inline-kind { display: inline-flex; align-items: center; gap: 5px; color: var(--ink3); }
 .myd-inline-time { color: var(--ink4); }
 .myd-inline-gap { flex: 1; }
 .myd-inline textarea { display: block; flex: 0 0 auto; width: 100%; border: 0; outline: none; background: none; resize: none; color: var(--ink); font: inherit; padding: 2px 0; overflow: hidden; user-select: text; -webkit-user-select: text; }
 .myd-root .myd-inline textarea:focus-visible { outline: none; }
-.myd-inline-title { font-size: 19px; line-height: 28px; font-weight: 600; }
+.myd-inline textarea.myd-inline-title { font-size: 22px; line-height: 30px; font-weight: 650; }
 .myd-inline-quote { font-size: 24px; line-height: 36px; font-weight: 500; letter-spacing: -.01em; padding-left: 12px; border-left: 2px solid var(--line-strong); }
-.myd-inline-body { min-height: 92px; font-size: 13.5px; line-height: 23px; color: var(--ink2); margin-top: 2px; }
+.myd-inline textarea.myd-inline-body { min-height: 92px; font-size: 14px; line-height: 23px; font-weight: 400; color: var(--ink2); margin-top: 4px; }
 .myd-inline textarea::placeholder { color: var(--ink4); }
 .myd-inline-foot { display: flex; align-items: center; gap: 6px; padding-top: 4px; color: var(--ink4); font-size: 11.5px; }
 .myd-inline-dot { opacity: .6; }
@@ -1070,7 +1073,6 @@ button.myd-receipt:hover { transform: translateX(2px); }
   background: color-mix(in srgb, var(--primary) 13%, transparent);
   border-radius: 2px;
 }
-.myd-bd-surface.is-space { cursor: grab; }
 .myd-bd-surface.is-marquee { cursor: crosshair; }
 .myd-bd-surface.is-marquee:active { cursor: crosshair; }
 .myd-bd-btn[disabled] { opacity: .4; cursor: default; }

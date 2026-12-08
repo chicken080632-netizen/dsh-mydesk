@@ -186,8 +186,9 @@ export function Empty({ title, hint, action }) {
  * 边打边长的输入框：失焦时提交，空值不提交。
  * 记录页（二级/三级）和画布上的内联编辑共用一份。
  */
-export function Grow({ value, onCommit, className = '', label, placeholder, disabled = false }) {
+export function Grow({ value, onCommit, onChange, onBlur, maxLength, className = '', label, placeholder, disabled = false }) {
   const [draft, setDraft] = React.useState(value ?? '')
+  const text = onChange ? value ?? '' : draft
   const ref = React.useRef(null)
   React.useEffect(() => setDraft(value ?? ''), [value])
   React.useLayoutEffect(() => {
@@ -195,18 +196,22 @@ export function Grow({ value, onCommit, className = '', label, placeholder, disa
     if (!el) return
     el.style.height = 'auto'
     el.style.height = `${el.scrollHeight}px`
-  }, [draft])
+  }, [text])
   return (
     <textarea
       ref={ref}
       rows={1}
       aria-label={label}
       className={className}
-      value={draft}
+      value={text}
       placeholder={placeholder}
       disabled={disabled}
-      onChange={event => setDraft(event.target.value)}
-      onBlur={() => { if (draft.trim() && draft !== (value ?? '')) onCommit(draft.trim()) }}
+      maxLength={maxLength}
+      onChange={event => (onChange ?? setDraft)(event.target.value)}
+      onBlur={() => {
+        if (onBlur) onBlur()
+        else if (draft.trim() && draft !== (value ?? '')) onCommit?.(draft.trim())
+      }}
     />
   )
 }

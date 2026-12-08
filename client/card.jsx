@@ -3,7 +3,7 @@ import React from 'react'
 import { setDesk } from './desk.js'
 import { t } from './i18n.js'
 import { Icon } from './ui.jsx'
-import { KIND_LABEL, STATUS_LABEL, displayItem, hash, relativeDay } from './util.js'
+import { KIND_LABEL, displayItem, hash, relativeDay } from './util.js'
 
 export function Media({ item, autoPlay = false, controls = false, onFirstFrame }) {
   const ref = React.useRef(null)
@@ -124,7 +124,7 @@ export function Card({ item: raw, onOpen, onDelete, onMenu }) {
       )}
 
       <footer className="myd-card-foot">
-        <span className={`myd-dot status-${item.status}`} title={t(STATUS_LABEL[item.status])} />
+        <span className="myd-dot myd-kind-dot" title={t(KIND_LABEL[item.kind])} aria-hidden="true" />
         <span className="myd-card-source">{item.kind === 'web' && item.url ? hostOf(item.url) : item.source || t(KIND_LABEL[item.kind])}</span>
         <span className="myd-card-time">{running ? <span className="myd-shimmer">{t('正在成稿')}</span> : item.production?.status === 'done' ? t('已成稿') : item.scheduledAt && item.status !== 'published' ? relativeDay(item.scheduledAt) : ''}</span>
       </footer>

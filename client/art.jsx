@@ -1,4 +1,4 @@
-// 图片卡片的二级页：一张工作台，左边看这张图，右边说要怎么改，改完的新一版排在下面。
+// 图片和视频共用预览工作台。图片可以生成二创版本，视频只预览原片。
 // 参考图就是这张图本身；模型改不动时 Host 会退一步按描述重画，界面上会标出来。
 import React from 'react'
 import { closeItem, dispatchOps, dropVariant, remixArt, toast, useDesk, useVariant } from './desk.js'
@@ -27,9 +27,10 @@ function Thumb({ row, active, onPick, label }) {
 }
 
 export function ArtStudio({ item }) {
+  const isVideo = item.kind === 'video'
   const settings = useDesk(s => s.settings)
   const capabilities = settings?.art ?? null
-  const variants = Array.isArray(item.art?.variants) ? item.art.variants : []
+  const variants = !isVideo && Array.isArray(item.art?.variants) ? item.art.variants : []
   const base = item.media?.src ?? null
   const last = variants.length ? variants[variants.length - 1] : null
   const [picked, setPicked] = React.useState(null)
@@ -62,6 +63,7 @@ export function ArtStudio({ item }) {
   const reference = current
 
   const run = async () => {
+    if (isVideo) return
     const text = prompt.trim()
     if (!text) {
       toast(t('先写一句想怎么改'), { error: true })
@@ -122,8 +124,8 @@ export function ArtStudio({ item }) {
     <div className="myd-art">
       <header className="myd-art-head">
         <IconButton icon="chevL" label={t('返回灵感')} onClick={closeItem} />
-        <h2 className="myd-art-name">{item.title || t('图片')}</h2>
-        <span className="myd-art-count">{variants.length ? t('{n} 版', { n: variants.length + (base ? 1 : 0) }) : t('原图')}</span>
+        <h2 className="myd-art-name">{item.title || t(isVideo ? '视频' : '图片')}</h2>
+        <span className="myd-art-count">{isVideo ? t('原视频') : variants.length ? t('{n} 版', { n: variants.length + (base ? 1 : 0) }) : t('原图')}</span>
         <span className="myd-art-gap" />
         {shown ? (
           <a className="myd-art-get" href={shown.src} download target="_blank" rel="noreferrer noopener">
@@ -139,14 +141,20 @@ export function ArtStudio({ item }) {
           <div className={`myd-art-frame ${busy ? 'is-busy' : ''}`}>
             {shown ? (
               <>
-                <img key={shown.src} className="myd-art-img" src={shown.src} alt="" draggable={false}
-                  onError={() => setBroken(s => ({ ...s, [shown.src]: true }))} />
-                {broken[shown.src] ? <span className="myd-art-broken">{t('这张图打不开了')}</span> : null}
+                {isVideo ? (
+                  <video key={shown.src} className="myd-art-img" src={shown.src} poster={item.media?.poster}
+                    aria-label={item.title || t('视频')} controls playsInline preload="metadata"
+                    onError={() => setBroken(s => ({ ...s, [shown.src]: true }))} />
+                ) : (
+                  <img key={shown.src} className="myd-art-img" src={shown.src} alt="" draggable={false}
+                    onError={() => setBroken(s => ({ ...s, [shown.src]: true }))} />
+                )}
+                {broken[shown.src] ? <span className="myd-art-broken">{t(isVideo ? '这个视频无法播放' : '这张图打不开了')}</span> : null}
               </>
             ) : (
               <div className="myd-art-empty">
-                <Icon name="image" size={22} />
-                <p>{t('这张卡片没有图')}</p>
+                <Icon name={isVideo ? 'film' : 'image'} size={22} />
+                <p>{t(isVideo ? '这张卡片没有视频' : '这张卡片没有图')}</p>
               </div>
             )}
             {busy ? (
@@ -158,7 +166,9 @@ export function ArtStudio({ item }) {
           </div>
 
           <div className="myd-art-under">
-            {current ? (
+            {isVideo ? (
+              item.body ? <p className="myd-art-tip myd-art-video-caption">{item.body}</p> : null
+            ) : current ? (
               <>
                 <div className="myd-art-about">
                   <span className={`myd-art-mode is-${current.mode ?? 'edit'}`}>
@@ -199,56 +209,65 @@ export function ArtStudio({ item }) {
           </div>
         </section>
 
-        <aside className="myd-art-panel">
-          <label className="myd-art-label" htmlFor="myd-art-prompt">{t('想让 AI 怎么改这张图')}</label>
-          <textarea id="myd-art-prompt" ref={input} className="myd-art-input" rows={4} value={prompt} disabled={busy}
-            placeholder={t('比如：把背景换成傍晚的海边，人物和衣服别动，光线暖一点')}
-            onChange={event => setPrompt(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-                event.preventDefault()
-                if (!busy) run()
-              }
-            }} />
+        {isVideo ? (
+          <aside className="myd-art-panel">
+            <h3 className="myd-art-label">{t('视频二创')}</h3>
+            <button type="button" className="myd-art-go" disabled>
+              <Icon name="spark" size={15} />{t('生成已停用')}
+            </button>
+          </aside>
+        ) : (
+          <aside className="myd-art-panel">
+            <label className="myd-art-label" htmlFor="myd-art-prompt">{t('想让 AI 怎么改这张图')}</label>
+            <textarea id="myd-art-prompt" ref={input} className="myd-art-input" rows={4} value={prompt} disabled={busy}
+              placeholder={t('比如：把背景换成傍晚的海边，人物和衣服别动，光线暖一点')}
+              onChange={event => setPrompt(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                  event.preventDefault()
+                  if (!busy) run()
+                }
+              }} />
 
-          <div className="myd-art-chips">
-            {IDEA_CHIPS.map(chip => (
-              <button type="button" key={chip} className="myd-art-chip" disabled={busy}
-                onClick={() => setPrompt(text => (text.trim() ? `${text.trim()}，${t(chip)}` : t(chip)))}>
-                {t(chip)}
-              </button>
-            ))}
-          </div>
-
-          <div className="myd-art-field">
-            <span className="myd-art-label">{t('画幅')}</span>
-            <div className="myd-art-ratios">
-              {RATIOS.map(option => (
-                <button type="button" key={option.value || 'auto'} className={ratio === option.value ? 'is-on' : ''} disabled={busy}
-                  onClick={() => setRatio(option.value)}>
-                  {t(option.label)}
+            <div className="myd-art-chips">
+              {IDEA_CHIPS.map(chip => (
+                <button type="button" key={chip} className="myd-art-chip" disabled={busy}
+                  onClick={() => setPrompt(text => (text.trim() ? `${text.trim()}，${t(chip)}` : t(chip)))}>
+                  {t(chip)}
                 </button>
               ))}
             </div>
-          </div>
 
-          <button type="button" className="myd-art-go" disabled={busy || !actionable} onClick={run}>
-            {busy ? <span className="myd-shimmer">{t('正在画…')}</span> : <><Icon name="spark" size={15} />{variants.length ? t('再改一版') : t('生成一版')}</>}
-          </button>
+            <div className="myd-art-field">
+              <span className="myd-art-label">{t('画幅')}</span>
+              <div className="myd-art-ratios">
+                {RATIOS.map(option => (
+                  <button type="button" key={option.value || 'auto'} className={ratio === option.value ? 'is-on' : ''} disabled={busy}
+                    onClick={() => setRatio(option.value)}>
+                    {t(option.label)}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-          <p className="myd-art-note">
-            {staleHost
-              ? t('这个工作台的后端还是旧版（没有二创接口），重启 DSH 后再来。')
-              : !capabilities
-                ? t('正在检查可用的图像工具…')
-                : !actionable
-                  ? t('还没有可用的图像工具，先去设置里接入生图模型。')
-                  : capabilities.edit
-                    ? t('会把这张图当参考交给模型改；万一改不了，会按你的描述重画一版并标出来。')
-                    : t('当前模型只能按描述重画，不会真的沿用这张图。')}
-          </p>
-          {actionable ? <p className="myd-art-note is-quiet">{t('这次拿「{name}」当参考', { name: referenceName })}</p> : null}
-        </aside>
+            <button type="button" className="myd-art-go" disabled={busy || !actionable} onClick={run}>
+              {busy ? <span className="myd-shimmer">{t('正在画…')}</span> : <><Icon name="spark" size={15} />{variants.length ? t('再改一版') : t('生成一版')}</>}
+            </button>
+
+            <p className="myd-art-note">
+              {staleHost
+                ? t('这个工作台的后端还是旧版（没有二创接口），重启 DSH 后再来。')
+                : !capabilities
+                  ? t('正在检查可用的图像工具…')
+                  : !actionable
+                    ? t('还没有可用的图像工具，先去设置里接入生图模型。')
+                    : capabilities.edit
+                      ? t('会把这张图当参考交给模型改；万一改不了，会按你的描述重画一版并标出来。')
+                      : t('当前模型只能按描述重画，不会真的沿用这张图。')}
+            </p>
+            {actionable ? <p className="myd-art-note is-quiet">{t('这次拿「{name}」当参考', { name: referenceName })}</p> : null}
+          </aside>
+        )}
       </div>
     </div>
   )

@@ -8,7 +8,7 @@ const BASE = 'mydesk/'
 let snapshot = {
   state: null, model: null, modelOk: null, modelError: null, canUndo: false, error: null,
   view: 'home', mode: 'scatter', focusId: null, sheetOrigin: null, inlineId: null, dockOpen: true, studioDock: false, chatQuote: null, chatRefs: [], query: '', kindFilter: 'all', related: null,
-  live: {}, settings: null, settingsOpen: false, modelPickOpen: false, thinking: false, toast: null, capture: null, dialog: null,
+  live: {}, noteDrafts: {}, settings: null, settingsOpen: false, modelPickOpen: false, thinking: false, toast: null, capture: null, dialog: null,
 }
 const listeners = new Set()
 
@@ -85,6 +85,44 @@ export async function undo() {
   }
 }
 
+const noteTimers = new Map()
+const noteSaves = new Map()
+
+export function editNote(id, field, value) {
+  const fields = { ...snapshot.noteDrafts[id], [field]: value }
+  setDesk({ noteDrafts: { ...snapshot.noteDrafts, [id]: fields } })
+  clearTimeout(noteTimers.get(id))
+  noteTimers.set(id, setTimeout(() => saveNote(id), 500))
+}
+
+export async function saveNote(id) {
+  clearTimeout(noteTimers.get(id))
+  noteTimers.delete(id)
+  const currentSave = noteSaves.get(id)
+  if (currentSave) {
+    if (!(await currentSave)) return false
+    return saveNote(id)
+  }
+  const fields = snapshot.noteDrafts[id]
+  if (!fields) return true
+
+  const save = (async () => {
+    const data = await dispatchOps([{ op: 'update_item', id, ...fields }], { silent: true })
+    if (!data || data.errors?.length) return false
+    // A response acknowledges only the draft that was sent.
+    if (snapshot.noteDrafts[id] === fields) {
+      const noteDrafts = { ...snapshot.noteDrafts }
+      delete noteDrafts[id]
+      setDesk({ noteDrafts })
+    }
+    return true
+  })()
+  noteSaves.set(id, save)
+  const saved = await save
+  noteSaves.delete(id)
+  return saved
+}
+
 export function openItem(id, origin = null) {
   setDesk({ focusId: id, sheetOrigin: origin, inlineId: null })
 }
@@ -97,12 +135,12 @@ export function closeItem() {
  * 二级：在画布上把这张卡片就地放大、可直接改，不跳全屏。
  * 只有笔记和金句走这条路——它们只是记录，不需要成稿。
  */
-export function openInline(id) {
-  setDesk({ inlineId: id, focusId: null, sheetOrigin: null })
+export function openInline(id, origin = null) {
+  setDesk({ inlineId: id, focusId: null, sheetOrigin: origin })
 }
 
 export function closeInline() {
-  setDesk({ inlineId: null })
+  setDesk({ inlineId: null, sheetOrigin: null })
 }
 
 /** 一键成稿。任务在 Host 里跑，这里只负责启动和看进度。 */

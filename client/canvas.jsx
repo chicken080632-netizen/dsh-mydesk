@@ -5,11 +5,11 @@ import { captureFiles, captureUrl, closeInline, dispatchOps, openInline, openIte
 import { plural, t } from './i18n.js'
 import { Icon, IconButton, Segmented } from './ui.jsx'
 import { InlineCard } from './inline.jsx'
+import { cardOrigin } from './focus-motion.js'
 import { ContextMenu } from './menu.jsx'
-import { MiniStamps } from './stamps.jsx'
 import { cardSize, scatterLayout } from './layout.js'
 import { relatedIdeas, relatedLayout } from './related.js'
-import { SPRING_SOFT, computeStreak, displayItem, hash, posterOf, reducedMotion, isIdea } from './util.js'
+import { SPRING_SOFT, displayItem, hash, reducedMotion, isIdea } from './util.js'
 
 function useCamera(stageRef, worldRef) {
   const cam = React.useRef({ x: 0, y: 0, s: 1, vx: 0, vy: 0, vs: 0, tx: 0, ty: 0, ts: 1, raf: 0 })
@@ -65,21 +65,9 @@ function useCamera(stageRef, worldRef) {
   return { cam, flyTo, halt }
 }
 
-function Inline({ src }) {
-  if (!src) return <span className="myd-inline-pic is-empty" />
-  return <img className="myd-inline-pic" src={src} alt="" draggable={false} />
-}
-
-/** 首屏那句话：有图、有字、有数字，下面是一句话记灵感和最近的邮票。 */
 function Hero() {
   const items = useDesk(s => s.state.items)
   const roots = items.filter(isIdea)
-  const pending = roots.filter(i => i.status === 'idea' && !i.production)
-  const week = new Date()
-  week.setDate(week.getDate() + 7)
-  const upcoming = items.filter(i => i.scheduledAt && i.status !== 'published' && new Date(i.scheduledAt) >= new Date() && new Date(i.scheduledAt) <= week)
-  const streak = computeStreak(items)
-  const pic = list => list.map(posterOf).find(Boolean)
   const related = useDesk(s => s.related)
   const [text, setText] = React.useState('')
   const submit = async (event) => {
@@ -97,13 +85,6 @@ function Hero() {
   return (
     <section className="myd-hero" onPointerDown={e => e.stopPropagation()}>
       <p className="myd-hero-date">{now.getFullYear()} · {t('{m} 月 {d} 日', { m: now.getMonth() + 1, d: now.getDate(), mon: now.toLocaleString('en-US', { month: 'short' }) })} · {t(WEEKDAYS[now.getDay()])}</p>
-      <h1 className="myd-hero-line">
-        {t('还有')} <Inline src={pic(pending)} /> <b>{t('{n} 个灵感', { n: pending.length, s: plural(pending.length, '', 's') })}</b> {t('等你成稿，')}
-        <br />
-        <Inline src={pic(upcoming)} /> <b>{t('{n} 条内容', { n: upcoming.length, s: plural(upcoming.length, '', 's') })}</b> {t('排在本周，')}
-        <br />
-        {t('你已经连续记录')} <b className="myd-hero-streak">{t('{n} 天', { n: streak, s: plural(streak, '', 's') })}</b>{t('。')}
-      </h1>
       <form className="myd-hero-input" onSubmit={submit}>
         <Icon name="spark" size={16} />
         <input value={text} onChange={e => setText(e.target.value)} placeholder={t('记下一个灵感，或贴一个链接')} aria-label={t('记下灵感')} />
@@ -115,8 +96,6 @@ function Hero() {
           <button type="button" className="myd-inline-link" onClick={() => setDesk({ related: null })}>{t('放回去')}</button>
         </p>
       ) : null}
-      {roots.length === 0 ? <p className="myd-hero-hint">{t('写一句话、贴一个链接，或者把图片和视频拖进来。右上角的助手也能替你记。')}</p> : null}
-      <MiniStamps />
     </section>
   )
 }
@@ -147,9 +126,12 @@ function Node({ item, pos, index, entered, onOpen, onDelete, onMenu, tone, inlin
   )
 }
 
-function originOf(event) {
-  const rect = event.currentTarget.getBoundingClientRect()
-  return { x: rect.left, y: rect.top, w: rect.width, h: rect.height }
+function openCanvasCard(item, origin) {
+  if (item.kind === 'note' || item.kind === 'quote') {
+    openInline(item.id, origin)
+  } else {
+    openItem(item.id, origin)
+  }
 }
 
 function Scatter() {
@@ -306,13 +288,8 @@ function Scatter() {
 
   const openCard = React.useCallback((item, event) => {
     if (suppressClick.current) return
-    // 笔记、金句只是记录：先在画布上就地放大来改（二级），再点「放大到全屏」才是三级
-    if ((item.kind === 'note' || item.kind === 'quote') && inlineId !== item.id) {
-      openInline(item.id)
-      return
-    }
     if (inlineId === item.id) return
-    openItem(item.id, originOf(event))
+    openCanvasCard(item, cardOrigin(event.currentTarget))
   }, [inlineId])
 
   const removeCard = React.useCallback(async (row) => {
@@ -323,17 +300,16 @@ function Scatter() {
 
   const [menu, setMenu] = React.useState(null)
   const openMenu = React.useCallback((row, event) => {
-    setMenu({ id: row.id, x: event.clientX, y: event.clientY })
+    setMenu({ id: row.id, x: event.clientX, y: event.clientY, origin: cardOrigin(event.currentTarget) })
   }, [])
   const menuRow = menu ? shown.find(row => row.id === menu.id) ?? null : null
 
   const openFromMenu = (row) => {
-    if (row.kind === 'note' || row.kind === 'quote') openInline(row.id)
-    else openItem(row.id)
+    openCanvasCard(row, menu?.origin)
   }
 
   const onPointerDown = (event) => {
-    if (event.button !== 0 || event.target.closest('input,textarea,button:not(.myd-card),.myd-toolrow,.myd-ministamps')) return
+    if (event.button !== 0 || event.target.closest('input,textarea,button:not(.myd-card),.myd-toolrow')) return
     const cardEl = event.target.closest('[data-node]')
     if (!cardEl && inlineId) closeInline()
     // 内联编辑中的卡片不跟着拖：免得改字的时候把卡片拖跑
@@ -507,6 +483,7 @@ function Feed() {
   const items = useDesk(s => s.state.items)
   const kind = useDesk(s => s.kindFilter)
   const related = useDesk(s => s.related)
+  const inlineId = useDesk(s => s.inlineId)
   const [menu, setMenu] = React.useState(null)
   const removeCard = React.useCallback(async (row) => {
     await dispatchOps([{ op: 'delete_item', id: row.id }], { label: t('删除《{title}》', { title: row.title }) })
@@ -523,14 +500,20 @@ function Feed() {
       return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb)
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }), [items, kind, related])
+  React.useEffect(() => {
+    if (inlineId && !sorted.some(item => item.id === inlineId)) closeInline()
+  }, [inlineId, sorted])
   return (
-    <div className="myd-wall-scroll">
+    <div className={`myd-wall-scroll${inlineId ? ' has-inline' : ''}`}
+      onKeyDown={event => { if (inlineId && event.key === 'Escape') closeInline() }}>
       <div className="myd-feed-hero"><Hero /></div>
       <div className="myd-wall">
         {sorted.map((item, index) => (
-          <div key={item.id} className={`myd-wall-cell${rank(item.id) >= 0 ? ' is-related' : ''}`} style={{ animationDelay: `${Math.min(index * 22, 400)}ms` }}>
-            <Card item={item} onOpen={(row, event) => openItem(row.id, originOf(event))} onDelete={removeCard}
-              onMenu={(row, event) => setMenu({ id: row.id, x: event.clientX, y: event.clientY })} />
+          <div key={item.id} className={`myd-wall-cell${rank(item.id) >= 0 ? ' is-related' : ''}${inlineId === item.id ? ' is-inline' : ''}`} style={{ animationDelay: `${Math.min(index * 22, 400)}ms` }}>
+            {inlineId === item.id ? <InlineCard item={item} /> : (
+              <Card item={item} onOpen={(row, event) => openCanvasCard(row, cardOrigin(event.currentTarget))} onDelete={removeCard}
+                onMenu={(row, event) => setMenu({ id: row.id, x: event.clientX, y: event.clientY })} />
+            )}
           </div>
         ))}
       </div>
@@ -561,7 +544,7 @@ export function HomeView() {
         <Segmented
           label={t('展示方式')}
           value={mode}
-          onChange={value => setDesk({ mode: value })}
+          onChange={value => setDesk({ mode: value, inlineId: null, sheetOrigin: null })}
           options={[{ value: 'scatter', icon: 'scatter', title: t('散落') }, { value: 'feed', icon: 'wall', title: t('信息流') }]}
         />
         <span className="myd-dockbar-sep" />

@@ -1,6 +1,6 @@
 {
   "name": "dsh-mydesk",
-  "version": "2.8.5",
+  "version": "2.8.6",
   "description": "随手记、随手改的设计灵感工作台：卡片画布、一键成稿、图片二创、图库拼板与生图对话。",
   "type": "module",
   "main": "src/host.js",

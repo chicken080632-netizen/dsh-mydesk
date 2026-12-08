@@ -37,7 +37,6 @@ export function GalleryBoard({ item, variants, mode, onSendToChat = null }) {
   const [selected, setSelected] = React.useState(() => new Set())
   const [guides, setGuides] = React.useState(null)
   const [marquee, setMarquee] = React.useState(null)
-  const [spaceHeld, setSpaceHeld] = React.useState(false)
   const surface = React.useRef(null)
   const drag = React.useRef(null)
   const guideRef = React.useRef(null)
@@ -95,29 +94,6 @@ export function GalleryBoard({ item, variants, mode, onSendToChat = null }) {
     setSelected(new Set())
     setMarquee(null)
   }, [item.id])
-
-  // 空格键暂时把「框选」切成「平移」——画布铺满了图的时候，空白处不好找。
-  // 在输入框里打字不算，别把空格偷走。
-  React.useEffect(() => {
-    const typing = (el) => Boolean(el) && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)
-    const down = (event) => {
-      if (event.code !== 'Space' || typing(event.target)) return
-      if (surface.current && surface.current.contains(document.activeElement)) event.preventDefault()
-      setSpaceHeld(true)
-    }
-    const up = (event) => {
-      if (event.code === 'Space') setSpaceHeld(false)
-    }
-    const blur = () => setSpaceHeld(false)
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', blur)
-    return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', blur)
-    }
-  }, [])
 
   // 把还没摆过的图按原比例货架式排进来。宽高比没量到就临时当正方形，
   // 量到之后再修宽度——不能等宽高比才摆，否则「位置要有宽高比、宽高比又要先渲染」会死循环，打开就是一片空白。
@@ -259,34 +235,33 @@ export function GalleryBoard({ item, variants, mode, onSendToChat = null }) {
   }
 
   const onSurfaceDown = (event) => {
-    // 右键 / 中键拖动 = 平移（右键是主用法，中键留给习惯它的人）
-    if (event.button === 2 || event.button === 1) {
+    // 左键拖动 = 平移（和主画布一致），中键也留作平移；
+    // 右键拖动 = 框选（浏览器右键菜单已在 surface 上关掉）。
+    if (event.button === 0 || event.button === 1) {
       event.preventDefault()
       startPan(event)
       return
     }
-    if (event.button !== 0) return
-    if (spaceHeld) {
-      startPan(event)
-      return
-    }
+    if (event.button !== 2) return
+    event.preventDefault()
     setGuides(null)
     const additive = event.shiftKey || event.metaKey || event.ctrlKey
     const rect = surface.current?.getBoundingClientRect()
     const sx = event.clientX - (rect?.left ?? 0)
     const sy = event.clientY - (rect?.top ?? 0)
-    // 空白处按下 = 框选。点一下就走（位移不到 3px）不会改选区，交给 pointerup 处理。
+    // 空白处右键按下 = 框选。点一下就走（位移不到 3px）不会改选区，交给 pointerup 处理。
     drag.current = { type: 'marquee', id: event.pointerId, sx, sy, additive, base: additive ? new Set(selected) : new Set() }
     setMarquee({ x: sx, y: sy, w: 0, h: 0 })
     surface.current?.setPointerCapture?.(event.pointerId)
   }
 
   const onItemDown = (shot, event) => {
-    if (event.button === 2 || event.button === 1 || (event.button === 0 && spaceHeld)) {
+    if (event.button === 1) {
       event.stopPropagation()
       startPan(event)
       return
     }
+    // 右键不在这里处理：让它冒泡到 surface，右键在整块画布上的含义统一是「框选」
     if (event.button !== 0) return
     event.stopPropagation()
     const additive = event.shiftKey || event.metaKey || event.ctrlKey
@@ -397,6 +372,11 @@ export function GalleryBoard({ item, variants, mode, onSendToChat = null }) {
     guideRef.current = null
     setGuides(null)
     surface.current?.releasePointerCapture?.(event.pointerId)
+    if (state.type === 'pan') {
+      // 左键在空白处点一下（没拖动）= 取消选择，和以前的手感一致
+      const still = Math.abs(event.clientX - state.sx) < 3 && Math.abs(event.clientY - state.sy) < 3
+      if (still && event.button === 0 && !event.shiftKey && !event.metaKey && !event.ctrlKey) setSelected(new Set())
+    }
     if (state.type === 'marquee') {
       setMarquee(null)
       // 只是点了一下空白：不按 Shift 就清空选区
@@ -568,7 +548,7 @@ export function GalleryBoard({ item, variants, mode, onSendToChat = null }) {
   return (
     <div className="myd-bd" ref={root}>
       <div
-        className={`myd-bd-surface${spaceHeld ? ' is-space' : ''}${marquee ? ' is-marquee' : ''}`}
+        className={`myd-bd-surface${marquee ? ' is-marquee' : ''}`}
         ref={surface}
         tabIndex={0}
         role="application"
@@ -624,7 +604,7 @@ export function GalleryBoard({ item, variants, mode, onSendToChat = null }) {
         <span className={`myd-bd-state${picked.length ? ' is-on' : ''}`}>
           {picked.length
             ? t('选了 {n} 张', { n: picked.length })
-            : t('拖空白处框选（Shift 追加），右键或按住空格拖动平移，滚轮缩放；拖动会吸附，按住 Alt 关掉')}
+            : t('左键拖动平移，右键拖动框选（Shift 追加），滚轮缩放；拖动会吸附，按住 Alt 关掉')}
         </span>
         {picked.length >= 2 ? (
           <div className="myd-bd-tools">
