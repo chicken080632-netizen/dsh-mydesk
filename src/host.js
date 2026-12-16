@@ -477,13 +477,15 @@ async function route(ctx, store, desk, req, res) {
 }
 
 /**
- * Web 服务不会替插件路由鉴权，所以每个请求都要自己走一遍 Host/Origin 和登录凭证检查。
+ * 新版 WebServer 提供已通过准入检查的 Peer，旧版沿用 connection 的请求鉴权。
  * 拿不到鉴权服务时一律拒绝。
  * @param {object} ctx - Cordis 上下文。
  * @param {{headers: object}} req - HTTP 请求。
+ * @param {object} [peer] - DSH WebServer 验证后的请求身份。
  * @returns {number|undefined} 拒绝时的状态码；可以继续时为 undefined。
  */
-export function requestRejection(ctx, req) {
+export function requestRejection(ctx, req, peer) {
+  if (peer !== undefined && peer !== null) return peer.principal?.kind === 'owner' ? undefined : 403
   const connection = ctx.get('connection')
   if (typeof connection?.requestRejection !== 'function') return 403
   return connection.requestRejection({ headers: req.headers })
@@ -526,9 +528,9 @@ export default {
     ctx.effect(() => ctx.webServer.register({
       kind: 'prefix',
       path: '/mydesk',
-      handler: async (req, res) => {
+      handler: async (req, res, peer) => {
         try {
-          const rejection = requestRejection(ctx, req)
+          const rejection = requestRejection(ctx, req, peer)
           if (rejection) {
             json(res, rejection, { error: tr('未授权') })
             return

@@ -1022,3 +1022,12 @@ test('参考内容：风格卡带上断句、逻辑、讲述和衔接；原文�
   state.activeStyleId = null
   assert.match(articlePrompts(state, item, '我说话爱用反问').system, /看问题的逻辑[\s\S]*我说话爱用反问/)
 })
+
+test('WebServer Peer 只允许 owner，缺少 Peer 仍使用旧鉴权', () => {
+  const ctx = { get: () => undefined }
+  const req = { headers: {} }
+  assert.equal(requestRejection(ctx, req, { principal: { kind: 'owner' } }), undefined)
+  assert.equal(requestRejection(ctx, req, { principal: { kind: 'guest' } }), 403)
+  assert.equal(requestRejection(ctx, req, {}), 403)
+  assert.equal(requestRejection(ctx, req), 403)
+})
